@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuth() { return request.auth != null; }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function belongsToOrg(orgId) {
+      return isAuth() && userData().organizationId == orgId;
+    }
+
+    function isOwnerOrAdmin() {
+      let role = userData().role;
+      return isAuth() && (role == 'owner' || role == 'admin');
+    }
+
+    function isDemo() { return isAuth() && userData().role == 'demo'; }
+
+    // Organizations — read if member, write if owner/admin
+    match /organizations/{orgId} {
+      allow read: if belongsToOrg(orgId);
+      allow write: if isOwnerOrAdmin() && belongsToOrg(orgId);
+    }
+
+    // Users — own document only
+    match /users/{uid} {
+      allow read: if isAuth() && request.auth.uid == uid;
+      allow update: if isAuth() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['role', 'organizationId']);
+    }
+
+    // Tenant members
+    match /tenantMembers/{docId} {
+      allow read: if isAuth() &&
+        resource.data.tenantId == userData().organizationId;
+      allow write: if isOwnerOrAdmin() &&
+        resource.data.tenantId == userData().organizationId;
+    }
+
+    // Proposals — multi-tenant, no demo writes
+    match /proposals/{docId} {
+      allow read: if isAuth() && belongsToOrg(resource.data.organizationId);
+      allow create: if isAuth() && belongsToOrg(request.resource.data.organizationId) && !isDemo();
+      allow update, delete: if isAuth() && belongsToOrg(resource.data.organizationId) && !isDemo();
+    }
+
+    // Clients — multi-tenant, no demo writes
+    match /clients/{docId} {
+      allow read: if isAuth() && belongsToOrg(resource.data.organizationId);
+      allow create: if isAuth() && belongsToOrg(request.resource.data.organizationId) && !isDemo();
+      allow update, delete: if isAuth() && belongsToOrg(resource.data.organizationId) && !isDemo();
+    }
+
+    // Templates
+    match /templates/{docId} {
+      allow read: if isAuth() && belongsToOrg(resource.data.organizationId);
+      allow write: if isAuth() && belongsToOrg(resource.data.organizationId) && !isDemo();
+    }
+
+    // Promotions
+    match /promotions/{docId} {
+      allow read: if isAuth() && belongsToOrg(resource.data.organizationId);
+      allow write: if isAuth() && belongsToOrg(resource.data.organizationId) && !isDemo();
+    }
+
+    // Documents
+    match /documents/{docId} {
+      allow read: if isAuth() && belongsToOrg(resource.data.organizationId);
+      allow write: if isAuth() && belongsToOrg(resource.data.organizationId) && !isDemo();
+    }
+
+    // Events
+    match /events/{docId} {
+      allow create: if isAuth();
+      allow read: if isOwnerOrAdmin();
+    }
+
+    // Demo sessions — server-created only
+    match /demo_sessions/{docId} {
+      allow read: if isAuth() && request.auth.uid == docId;
+    }
+
+    // Billing events — server-only
+    match /billingEvents/{docId} {
+      allow read: if isOwnerOrAdmin();
+    }
+
+    // AI usage tracking
+    match /ai_usage/{docId} {
+      allow read: if isOwnerOrAdmin();
+    }
+  }
+}

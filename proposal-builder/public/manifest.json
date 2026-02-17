@@ -1,0 +1,20 @@
+{
+  "name": "ProposalAI — AI-Powered Proposals",
+  "short_name": "ProposalAI",
+  "description": "Generate winning business proposals and promotional campaigns in minutes with AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b82f6",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "screenshots": [
+    { "src": "/icons/screenshot-desktop.png", "sizes": "1280x720", "type": "image/png" }
+  ],
+  "categories": ["business", "productivity"],
+  "lang": "en-US",
+  "prefer_related_applications": false
+}

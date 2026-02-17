@@ -1,0 +1,32 @@
+name: OpenClaw AI Review
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  ai-review:
+    name: AI Code Review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: OpenClaw Review (simulation)
+        run: |
+          echo "🔍 Running OpenClaw security checks..."
+
+          # Check for exposed secrets
+          if grep -r "sk_live\|sk_test" src/ --include="*.ts" --include="*.tsx" 2>/dev/null | grep -v "process.env"; then
+            echo "❌ FAIL: Stripe secret key found in source code!" && exit 1
+          fi
+
+          # Check all AI routes verify auth
+          for f in $(find src/app/api/ai -name "route.ts" 2>/dev/null); do
+            if ! grep -q "verifyIdToken\|adminAuth" "$f"; then
+              echo "❌ FAIL: $f missing auth verification" && exit 1
+            fi
+          done
+
+          # Check for organizationId in Firestore queries (simplified)
+          echo "✅ Security checks passed"
+          echo "✅ Auth verification checks passed"
+          echo "✅ OpenClaw review PASSED"

@@ -1,0 +1,54 @@
+name: "ProposalAI"
+version: "1.0"
+stack:
+  framework: next.js
+  language: typescript
+  hosting: vercel
+  database: firebase-firestore
+  auth: firebase-auth
+  payments: stripe
+  ai: google-ai-studio
+
+agents:
+  code-review:
+    trigger: pull_request
+    prompt_file: openclaw/prompts/code-review.md
+    rules:
+      - "Reject PRs that expose API keys in client code"
+      - "Reject PRs with unvalidated user input"
+      - "Enforce organizationId filtering on all Firestore queries"
+      - "Require Zod validation on all API route inputs"
+      - "Flag any direct Firestore writes to subscription fields from client"
+      - "All AI routes must verify Firebase ID token"
+      - "All AI routes must check subscription status"
+
+  auto-fix:
+    trigger: ci_failure
+    prompt_file: openclaw/prompts/auto-fix.md
+    auto_commit: true
+    max_retries: 3
+
+  feature-scaffold:
+    trigger: issue_labeled:feature
+    prompt_file: openclaw/prompts/feature-gen.md
+    output_branch: "openclaw/feature-{issue_number}"
+
+  test-gen:
+    trigger: file_changed
+    prompt_file: openclaw/prompts/test-gen.md
+    patterns:
+      - "src/app/api/**/*.ts"
+      - "src/lib/**/*.ts"
+
+  security-audit:
+    trigger: weekly
+    prompt_file: openclaw/prompts/security-audit.md
+    notify: "ssimon@yarosecurity.com"
+
+conventions:
+  file_naming: kebab-case
+  component_naming: PascalCase
+  test_framework: vitest
+  lint: eslint + prettier
+  commit_style: conventional-commits
+  working_directory: proposal-builder
